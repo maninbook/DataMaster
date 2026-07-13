@@ -20,9 +20,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     openai_api_key: str = ""
-    # gpt-4.1-mini: 4o-mini 대비 소형 글자 OCR 정확도↑, 이미지 입력 토큰 ~1/10 (벤치마크: docs/PLANNING.md)
-    openai_vlm_model: str = "gpt-4.1-mini"
-    openai_agent_model: str = "gpt-4.1-mini"
+    # gpt-4o-mini: 4o-mini 대비 소형 글자 OCR 정확도↑, 이미지 입력 토큰 ~1/10 (벤치마크: docs/PLANNING.md)
+    openai_vlm_model: str = "gpt-4o-mini"
+    openai_agent_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
 
     jwt_secret: str = "dev-secret-change-me"
@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     max_pages: int = 100  # 문서당 최대 페이지 수 (VLM 파싱 비용 가드)
     vlm_concurrency: int = 8  # VLM 페이지 병렬 파싱 동시 요청 수
     render_zoom: float = 3.0  # 페이지 렌더링 배율 (72dpi 기준 ×3 = 216dpi, 작은 글자 OCR용)
+
+    # 지식 그래프 (Neo4j)
+    graph_enabled: bool = True  # Neo4j 미가동 시 자동으로 비활성 (fail-soft)
+    neo4j_uri: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: str = "datamaster-graph"
 
     @property
     def upload_dir(self) -> Path:

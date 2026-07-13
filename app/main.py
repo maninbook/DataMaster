@@ -4,9 +4,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, chat, documents, health
+from app.api import admin, chat, documents, graph, health
 from app.auth import router as auth_router
 from app.db import init_db
+from app.graph.client import init_graph_schema
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -14,6 +15,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    init_graph_schema()  # Neo4j 미가동 시 그래프 기능만 비활성 (fail-soft)
     yield
 
 
@@ -40,4 +42,5 @@ app.include_router(auth_router.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
 app.include_router(admin.router)
+app.include_router(graph.router)
 app.include_router(health.router)

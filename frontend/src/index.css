@@ -185,3 +185,18 @@ h1 { font-size: 22px; letter-spacing: -0.02em; }
 .fname { font-weight: 600; }
 .empty-cell { text-align: center; color: var(--muted); padding: 34px !important; }
 .row-actions { display: flex; gap: 6px; }
+
+/* ---------- 지식 그래프 ---------- */
+.graph-stats { display: flex; gap: 16px; font-size: 13.5px; color: var(--muted); }
+.graph-stats b { color: var(--ink); font-size: 16px; margin-left: 4px; }
+.graph-search { display: flex; gap: 10px; margin-bottom: 18px; }
+.graph-search input {
+  flex: 1; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14.5px;
+}
+.graph-search input:focus { outline: 2px solid #b9c9de; }
+.entity-cell { font-weight: 600; }
+.relation-chip {
+  font-size: 12px; font-weight: 600; background: #e7e6f5; color: #4d4499;
+  border-radius: 6px; padding: 3px 9px;
+}
+.graph-empty { text-align: center; margin-top: 8vh; line-height: 1.8; }

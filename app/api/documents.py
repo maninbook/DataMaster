@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from app.auth.deps import CurrentUser
 from app.config import MAX_RANK, MIN_RANK, RANK_LABELS, get_settings
 from app.db import get_session
+from app.graph.store import delete_document_graph
 from app.ingestion.converter import SUPPORTED_EXTENSIONS
 from app.ingestion.indexer import delete_document_vectors
 from app.ingestion.pipeline import process_document
@@ -96,6 +97,7 @@ def reindex_document(
 
     delete_document_vectors(doc.id)  # 부분 인덱싱 잔여물 제거
     doc.status = "processing"
+    doc.phase = "convert"
     doc.pages_done = 0
     doc.page_count = None
     doc.chunk_count = None
@@ -119,6 +121,7 @@ def delete_document(
         raise HTTPException(status_code=403, detail="업로더 본인 또는 관리자만 삭제할 수 있습니다.")
 
     delete_document_vectors(doc.id)
+    delete_document_graph(doc.id)
     settings = get_settings()
     for path in settings.upload_dir.glob(f"{doc.id}.*"):
         path.unlink(missing_ok=True)

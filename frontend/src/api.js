@@ -56,6 +56,9 @@ export const api = {
   chat: (message, threadId) =>
     request("/chat", { method: "POST", body: { message, thread_id: threadId || null } }),
 
+  graphStats: () => request("/graph/stats"),
+  graphSearch: (q) => request(`/graph/search?q=${encodeURIComponent(q)}`),
+
   listUsers: () => request("/admin/users"),
   updateUser: (id, rankLevel, isAdmin) =>
     request(`/admin/users/${id}`, {

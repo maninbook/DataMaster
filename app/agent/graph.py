@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from app.agent import prompts
 from app.agent.state import AgentState
 from app.config import get_settings
+from app.graph.store import GraphFact, search_graph
 from app.rag.retriever import RetrievedChunk, retrieve
 
 
@@ -56,7 +57,9 @@ def router_node(state: AgentState) -> dict:
 
 def retrieve_node(state: AgentState) -> dict:
     docs = retrieve(state["query"], user_rank_level=state["user_rank_level"])
-    return {"documents": docs}
+    # GraphRAG: 벡터 검색과 병행해 지식그래프 1-hop 관계 조회 (동일 직급 필터)
+    facts = search_graph(state["query"], user_rank_level=state["user_rank_level"])
+    return {"documents": docs, "graph_facts": facts}
 
 
 def grade_node(state: AgentState) -> dict:
@@ -79,12 +82,25 @@ def rewrite_node(state: AgentState) -> dict:
     return {"query": new_query, "rewrite_count": state.get("rewrite_count", 0) + 1}
 
 
+def _format_graph_facts(facts: list[GraphFact]) -> str:
+    if not facts:
+        return "(관련 지식그래프 정보 없음)"
+    return "\n".join(
+        f"- ({f.source}) -[{f.relation}]-> ({f.target})  [{f.filename} p.{f.page}]" for f in facts
+    )
+
+
 def generate_node(state: AgentState) -> dict:
     docs = state.get("documents") or []
     if not docs or state.get("relevance") == "no":
         answer = prompts.NOT_FOUND_ANSWER
         return {"answer": answer, "documents": [], "messages": [AIMessage(content=answer)]}
-    system = SystemMessage(content=prompts.GENERATE_PROMPT.format(documents=_format_docs(docs)))
+    system = SystemMessage(
+        content=prompts.GENERATE_PROMPT.format(
+            documents=_format_docs(docs),
+            graph_facts=_format_graph_facts(state.get("graph_facts") or []),
+        )
+    )
     response = _llm().invoke([system, *state["messages"]])
     answer = response.content if isinstance(response.content, str) else str(response.content)
     return {"answer": answer, "messages": [AIMessage(content=answer)]}

@@ -6,6 +6,7 @@ _tmpdir = tempfile.mkdtemp(prefix="datamaster_test_")
 os.environ["DATA_DIR"] = _tmpdir
 os.environ["JWT_SECRET"] = "test-secret-0123456789-abcdefghijklmnop"
 os.environ["OPENAI_API_KEY"] = "sk-test-dummy"
+os.environ["GRAPH_ENABLED"] = "false"  # 테스트에서 Neo4j 연결 시도 방지
 
 import pytest
 from fastapi.testclient import TestClient

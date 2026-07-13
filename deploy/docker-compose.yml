@@ -9,8 +9,12 @@ services:
       - ../.env
     environment:
       - DATA_DIR=/srv/data
+      - NEO4J_URI=bolt://neo4j:7687
     volumes:
       - datamaster-data:/srv/data
+    depends_on:
+      neo4j:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
@@ -23,5 +27,24 @@ services:
       - api
     restart: unless-stopped
 
+  neo4j:
+    image: neo4j:5-community
+    ports:
+      - "7474:7474"   # 브라우저 UI (그래프 시각화 데모용)
+      - "7687:7687"   # bolt
+    environment:
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-datamaster-graph}
+      - NEO4J_server_memory_heap_max__size=512m
+      - NEO4J_server_memory_pagecache_size=256m
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p $${NEO4J_AUTH#neo4j/} 'RETURN 1' || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
 volumes:
   datamaster-data:
+  neo4j-data:

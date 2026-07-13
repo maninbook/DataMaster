@@ -31,7 +31,10 @@ def init_db() -> None:
 def _migrate(engine) -> None:
     """경량 마이그레이션: 기존 DB에 추가된 컬럼 반영 (SQLite ALTER ADD COLUMN)."""
     added_columns = {
-        "document": [("pages_done", "INTEGER NOT NULL DEFAULT 0")],
+        "document": [
+            ("pages_done", "INTEGER NOT NULL DEFAULT 0"),
+            ("phase", "TEXT NOT NULL DEFAULT 'convert'"),
+        ],
     }
     with engine.connect() as conn:
         for table, columns in added_columns.items():

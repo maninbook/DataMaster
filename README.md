@@ -5,7 +5,7 @@
 PPT·DOC·XLS·PDF를 업로드하면 VLM(Vision LLM)이 표·차트까지 파싱해 지식베이스를 구축하고,
 LangGraph 에이전트가 **직원의 직급(사원→임원)에 따라 열람 가능한 문서만** 검색해 출처와 함께 답변합니다.
 
-> Python · LangChain · LangGraph · FastAPI · OpenAI API · ChromaDB · **React(Vite)** · Docker
+> Python · LangChain · LangGraph · FastAPI · OpenAI API · ChromaDB · **Neo4j(GraphRAG)** · React(Vite) · Docker
 
 ---
 
@@ -45,7 +45,21 @@ PPT/DOC/XLS ──(LibreOffice headless)──▶ PDF ──(PyMuPDF)──▶ �
     ──(시맨틱 청킹)──▶ 임베딩 ──▶ ChromaDB (+직급 메타데이터)
 ```
 
-### 3. LangGraph State 워크플로우 — Self-Corrective RAG
+### 3. 지식 그래프 (Neo4j) — GraphRAG
+
+인덱싱 시 LLM이 각 페이지에서 엔티티(제품·부서·기능·부품 등)와 관계를 추출해 Neo4j에 저장합니다.
+
+```
+(LG전자 서비스 센터) -[연락처]-> (1544-7777)
+(필터 교체) -[필요 시 연락처]-> (LG전자 서비스 센터)
+```
+
+- **RBAC 동일 적용**: 관계 엣지에 문서의 `min_rank_level`을 저장, 모든 그래프 조회에 직급 필터 강제
+- **GraphRAG**: 채팅 검색 시 벡터 검색과 병행해 질의 엔티티의 1-hop 관계를 컨텍스트로 결합
+- **탐색 UI**: "지식 그래프" 탭에서 엔티티 검색 → 관계·출처 테이블
+- Neo4j 미가동 시 그래프 기능만 자동 비활성 (나머지 기능 정상 동작, fail-soft)
+
+### 4. LangGraph State 워크플로우 — Self-Corrective RAG
 
 ```
 router ─┬─ direct ────────────────────────────────► END

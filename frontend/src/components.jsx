@@ -18,33 +18,34 @@ export function StatusBadge({ status }) {
   return <span className={`status-badge ${cls}`}>{label}</span>;
 }
 
+const PHASE_LABELS = {
+  convert: "문서 변환 중…",
+  parse: "페이지 파싱",
+  embed: "임베딩·인덱싱 중…",
+  graph: "지식그래프 추출",
+};
+
 export function DocProgress({ doc }) {
-  // 변환 단계: page_count 미확정 → 인디터미네이트 바
-  if (!doc.page_count) {
+  const phase = doc.phase || (!doc.page_count ? "convert" : "parse");
+  const determinate = (phase === "parse" || phase === "graph") && doc.page_count;
+  if (!determinate) {
     return (
       <div className="progress-wrap">
         <div className="progress-track">
           <div className="progress-fill indeterminate" />
         </div>
-        <span className="progress-label">문서 변환 중…</span>
+        <span className="progress-label">{PHASE_LABELS[phase] || "처리 중…"}</span>
       </div>
     );
   }
-  // 파싱 단계: pages_done / page_count
   const pct = Math.round((doc.pages_done / doc.page_count) * 100);
-  const embedding = doc.pages_done >= doc.page_count;
   return (
     <div className="progress-wrap">
       <div className="progress-track">
-        <div
-          className={`progress-fill ${embedding ? "indeterminate" : ""}`}
-          style={embedding ? undefined : { width: `${pct}%` }}
-        />
+        <div className="progress-fill" style={{ width: `${pct}%` }} />
       </div>
       <span className="progress-label">
-        {embedding
-          ? "임베딩·인덱싱 중…"
-          : `페이지 파싱 ${doc.pages_done}/${doc.page_count} (${pct}%)`}
+        {PHASE_LABELS[phase]} {doc.pages_done}/{doc.page_count} ({pct}%)
       </span>
     </div>
   );
