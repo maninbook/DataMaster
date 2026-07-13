@@ -73,6 +73,41 @@ def get_document(
     return DocumentOut.from_doc(doc)
 
 
+@router.post("/{document_id}/reindex", response_model=DocumentOut, status_code=202)
+def reindex_document(
+    document_id: str,
+    user: CurrentUser,
+    session: Annotated[Session, Depends(get_session)],
+    background: BackgroundTasks,
+):
+    """실패/중단된 문서를 저장된 원본 파일로 재인덱싱한다 (재업로드 불필요)."""
+    doc = session.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="문서를 찾을 수 없습니다.")
+    if not (user.is_admin or doc.owner_id == user.id):
+        raise HTTPException(status_code=403, detail="업로더 본인 또는 관리자만 재시도할 수 있습니다.")
+    if doc.status == "processing":
+        raise HTTPException(status_code=409, detail="이미 처리 중인 문서입니다.")
+
+    settings = get_settings()
+    stored = sorted(settings.upload_dir.glob(f"{doc.id}.*"))
+    if not stored:
+        raise HTTPException(status_code=410, detail="원본 파일이 없습니다. 다시 업로드해 주세요.")
+
+    delete_document_vectors(doc.id)  # 부분 인덱싱 잔여물 제거
+    doc.status = "processing"
+    doc.pages_done = 0
+    doc.page_count = None
+    doc.chunk_count = None
+    doc.error = None
+    session.add(doc)
+    session.commit()
+    session.refresh(doc)
+
+    background.add_task(process_document, doc.id, str(stored[0]))
+    return DocumentOut.from_doc(doc)
+
+
 @router.delete("/{document_id}", status_code=204)
 def delete_document(
     document_id: str, user: CurrentUser, session: Annotated[Session, Depends(get_session)]

@@ -38,6 +38,7 @@ class Settings(BaseSettings):
 
     # 인덱싱 파라미터
     max_pages: int = 100  # 문서당 최대 페이지 수 (VLM 파싱 비용 가드)
+    vlm_concurrency: int = 8  # VLM 페이지 병렬 파싱 동시 요청 수
 
     @property
     def upload_dir(self) -> Path:

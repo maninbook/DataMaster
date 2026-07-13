@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { RankBadge, StatusBadge } from "../components.jsx";
+import { DocProgress, RankBadge, StatusBadge } from "../components.jsx";
 
 export default function DocumentsPage({ user, ranks }) {
   const [docs, setDocs] = useState([]);
@@ -16,10 +16,10 @@ export default function DocumentsPage({ user, ranks }) {
 
   useEffect(refresh, [refresh]);
 
-  // 처리 중 문서가 있으면 4초 간격 폴링
+  // 처리 중 문서가 있으면 2초 간격 폴링 (진행률 갱신)
   useEffect(() => {
     if (!docs.some((d) => d.status === "processing")) return;
-    const timer = setInterval(refresh, 4000);
+    const timer = setInterval(refresh, 2000);
     return () => clearInterval(timer);
   }, [docs, refresh]);
 
@@ -44,6 +44,16 @@ export default function DocumentsPage({ user, ranks }) {
     if (!confirm(`'${doc.filename}' 문서를 삭제할까요? 검색 인덱스에서도 제거됩니다.`)) return;
     try {
       await api.deleteDocument(doc.id);
+      refresh();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const reindex = async (doc) => {
+    setError("");
+    try {
+      await api.reindexDocument(doc.id);
       refresh();
     } catch (err) {
       setError(err.message);
@@ -120,7 +130,11 @@ export default function DocumentsPage({ user, ranks }) {
                 <RankBadge level={d.min_rank_level} ranks={ranks} /> 이상
               </td>
               <td>
-                <StatusBadge status={d.status} />
+                {d.status === "processing" ? (
+                  <DocProgress doc={d} />
+                ) : (
+                  <StatusBadge status={d.status} />
+                )}
                 {d.status === "failed" && d.error && (
                   <div className="muted small" title={d.error}>
                     {d.error.slice(0, 60)}…
@@ -132,9 +146,16 @@ export default function DocumentsPage({ user, ranks }) {
               <td className="muted">{new Date(d.created_at).toLocaleString("ko-KR")}</td>
               <td>
                 {(user.is_admin || d.owner_id === user.id) && (
-                  <button className="btn danger small" onClick={() => remove(d)}>
-                    삭제
-                  </button>
+                  <div className="row-actions">
+                    {d.status === "failed" && (
+                      <button className="btn small" onClick={() => reindex(d)}>
+                        재시도
+                      </button>
+                    )}
+                    <button className="btn danger small" onClick={() => remove(d)}>
+                      삭제
+                    </button>
+                  </div>
                 )}
               </td>
             </tr>

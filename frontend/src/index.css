@@ -91,6 +91,25 @@ h1 { font-size: 22px; letter-spacing: -0.02em; }
 .st-ready { background: #e0f0ec; color: #22705d; }
 .st-failed { background: #faeceb; color: var(--danger); }
 
+/* ---------- 인덱싱 진행률 ---------- */
+.progress-wrap { display: flex; flex-direction: column; gap: 5px; min-width: 170px; }
+.progress-track {
+  height: 7px; background: #e8eae4; border-radius: 99px; overflow: hidden; position: relative;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, var(--navy), #3f6ea5);
+  border-radius: 99px; transition: width 0.6s ease;
+}
+.progress-fill.indeterminate {
+  position: absolute; width: 38%;
+  animation: slide 1.3s ease-in-out infinite;
+}
+@keyframes slide {
+  0% { left: -38%; }
+  100% { left: 100%; }
+}
+.progress-label { font-size: 12px; color: var(--muted); }
+
 /* ---------- 로그인 ---------- */
 .auth-wrap { display: grid; place-items: center; height: 100vh; }
 .auth-card {
@@ -165,3 +184,4 @@ h1 { font-size: 22px; letter-spacing: -0.02em; }
 .table tr:last-child td { border-bottom: 0; }
 .fname { font-weight: 600; }
 .empty-cell { text-align: center; color: var(--muted); padding: 34px !important; }
+.row-actions { display: flex; gap: 6px; }

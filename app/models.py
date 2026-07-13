@@ -30,6 +30,7 @@ class Document(SQLModel, table=True):
     min_rank_level: int = Field(default=MIN_RANK, index=True)  # 열람 가능 최소 직급
     status: str = Field(default="processing")  # processing | ready | failed
     page_count: int | None = None
+    pages_done: int = Field(default=0)  # VLM 파싱 완료 페이지 수 (진행률용)
     chunk_count: int | None = None
     error: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
@@ -81,6 +82,7 @@ class DocumentOut(BaseModel):
     min_rank_label: str
     status: str
     page_count: int | None
+    pages_done: int
     chunk_count: int | None
     error: str | None
     created_at: datetime
@@ -95,6 +97,7 @@ class DocumentOut(BaseModel):
             min_rank_label=RANK_LABELS.get(d.min_rank_level, str(d.min_rank_level)),
             status=d.status,
             page_count=d.page_count,
+            pages_done=d.pages_done,
             chunk_count=d.chunk_count,
             error=d.error,
             created_at=d.created_at,

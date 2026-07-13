@@ -51,6 +51,7 @@ export const api = {
     return request("/documents", { method: "POST", form });
   },
   deleteDocument: (id) => request(`/documents/${id}`, { method: "DELETE" }),
+  reindexDocument: (id) => request(`/documents/${id}/reindex`, { method: "POST" }),
 
   chat: (message, threadId) =>
     request("/chat", { method: "POST", body: { message, thread_id: threadId || null } }),
