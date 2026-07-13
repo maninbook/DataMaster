@@ -1,0 +1,17 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    environment:
+      - DATA_DIR=/srv/data
+    volumes:
+      - datamaster-data:/srv/data
+    restart: unless-stopped
+
+volumes:
+  datamaster-data:

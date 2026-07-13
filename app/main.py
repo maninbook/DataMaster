@@ -1,0 +1,33 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api import admin, chat, documents, health
+from app.auth import router as auth_router
+from app.db import init_db
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="DataMaster",
+    description=(
+        "사내 기밀문서를 위한 직급 기반 접근제어(RBAC) 문서 지식 에이전트. "
+        "VLM 문서 파싱 · RAG · LangGraph 에이전트 · JWT 인증"
+    ),
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.include_router(auth_router.router)
+app.include_router(documents.router)
+app.include_router(chat.router)
+app.include_router(admin.router)
+app.include_router(health.router)

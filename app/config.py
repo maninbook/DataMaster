@@ -1,0 +1,62 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# 직급 체계: 레벨이 높을수록 상위 직급. 문서의 min_rank_level 이상 직급만 열람 가능.
+RANK_LABELS: dict[int, str] = {
+    1: "사원",
+    2: "대리",
+    3: "과장",
+    4: "차장",
+    5: "부장",
+    6: "임원",
+}
+MIN_RANK = min(RANK_LABELS)
+MAX_RANK = max(RANK_LABELS)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    openai_api_key: str = ""
+    openai_vlm_model: str = "gpt-4o-mini"
+    openai_agent_model: str = "gpt-4o-mini"
+    openai_embedding_model: str = "text-embedding-3-small"
+
+    jwt_secret: str = "dev-secret-change-me"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 480
+
+    data_dir: Path = Path("./data")
+
+    # RAG 파라미터
+    retrieval_k: int = 6
+    chunk_size: int = 1200
+    chunk_overlap: int = 150
+    max_query_rewrites: int = 2
+
+    @property
+    def upload_dir(self) -> Path:
+        return self.data_dir / "uploads"
+
+    @property
+    def chroma_dir(self) -> Path:
+        return self.data_dir / "chroma"
+
+    @property
+    def sqlite_path(self) -> Path:
+        return self.data_dir / "datamaster.db"
+
+    @property
+    def checkpoint_path(self) -> Path:
+        return self.data_dir / "agent_checkpoints.db"
+
+    def ensure_dirs(self) -> None:
+        self.upload_dir.mkdir(parents=True, exist_ok=True)
+        self.chroma_dir.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

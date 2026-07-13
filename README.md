@@ -1,0 +1,136 @@
+# DataMaster
+
+**사내 기밀문서를 위한 직급 기반 접근제어(RBAC) 문서 지식 에이전트 — B2B**
+
+PPT·DOC·XLS·PDF를 업로드하면 VLM(Vision LLM)이 표·차트까지 파싱해 지식베이스를 구축하고,
+LangGraph 에이전트가 **직원의 직급(사원→임원)에 따라 열람 가능한 문서만** 검색해 출처와 함께 답변합니다.
+
+> Python · LangChain · LangGraph · FastAPI · OpenAI API · ChromaDB · Docker
+
+---
+
+## 핵심 설계 포인트
+
+### 1. 권한 필터는 프롬프트가 아니라 Retrieval 레벨에서 강제
+
+사내 문서를 전부 한 벡터DB에 넣으면 사원이 임원용 문서를 질문 한 번으로 열람할 수 있습니다.
+DataMaster는 벡터 검색 쿼리 자체에 직급 필터를 강제합니다:
+
+```python
+# app/rag/retriever.py — user_rank_level은 기본값 없는 필수 인자
+vs.similarity_search_with_relevance_scores(
+    query, k=k,
+    filter={"min_rank_level": {"$lte": user_rank_level}},  # 직급 RBAC 강제 지점
+)
+```
+
+권한 밖 문서의 청크는 **LLM 컨텍스트에 진입하는 일 자체가 없으므로**, 프롬프트 인젝션으로도 유출되지 않습니다.
+
+| 직급 레벨 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| | 사원 | 대리 | 과장 | 차장 | 부장 | 임원 |
+
+- 문서 업로드 시 `min_rank_level`(열람 가능 최소 직급) 지정 — 자기 직급보다 높게는 설정 불가
+- 최초 가입자 = 관리자(임원), 이후 가입자 = 사원 → 관리자가 `/admin/users`로 승급
+- 목록·상세 조회도 동일 규칙 적용 (권한 밖 문서는 존재 여부도 숨김)
+
+### 2. VLM 문서 파싱 — 표·차트가 살아있는 인덱싱
+
+텍스트 추출 기반 파서는 실적 차트, 예산 표, 조직도를 유실합니다.
+DataMaster는 문서를 페이지 이미지로 렌더링한 뒤 Vision 모델로 파싱합니다:
+
+```
+PPT/DOC/XLS ──(LibreOffice headless)──▶ PDF ──(PyMuPDF)──▶ 페이지 PNG
+    ──(OpenAI Vision)──▶ 구조화 마크다운 (표=MD table, 차트=수치 서술)
+    ──(시맨틱 청킹)──▶ 임베딩 ──▶ ChromaDB (+직급 메타데이터)
+```
+
+### 3. LangGraph State 워크플로우 — Self-Corrective RAG
+
+```
+router ─┬─ direct ────────────────────────────────► END
+        └─ rag: retrieve(직급필터) → grade ─┬─ 관련↑ → generate(출처 인용) ─► END
+                          ▲                └─ 관련↓ → rewrite_query ──┘
+                          └──────── (재검색 루프, 최대 2회) 
+```
+
+- `TypedDict` 기반 AgentState에 직급 컨텍스트 포함, 매 요청 최신 직급 주입
+- 검색 결과 관련성을 LLM이 평가(CRAG 스타일), 부족하면 쿼리 재작성 후 재검색
+- 루프 상한 도달 시 환각 대신 "권한 범위 내 문서에서 확인할 수 없습니다" 정직 응답
+- `SqliteSaver` checkpointer + `thread_id`(유저 스코프)로 멀티턴 대화 유지
+
+---
+
+## 실행 방법
+
+### 로컬 (Python 3.12+)
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # OPENAI_API_KEY, JWT_SECRET 입력
+uvicorn app.main:app --reload
+```
+
+→ http://localhost:8000/docs (Swagger UI에서 전체 시연 가능)
+
+오피스 문서(PPT/DOC/XLS) 파싱에는 LibreOffice가 필요합니다 (`brew install --cask libreoffice`).
+PDF는 추가 설치 없이 동작합니다.
+
+### Docker
+
+```bash
+cp .env.example .env   # 값 입력
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+### 테스트
+
+```bash
+pytest
+```
+
+---
+
+## API 요약
+
+| 엔드포인트 | 메서드 | 설명 |
+|---|---|---|
+| `/auth/signup` `/auth/login` `/auth/me` | POST/GET | JWT 발급 (최초 가입자=관리자) |
+| `/documents` | POST | 업로드(+열람등급) → 202, 백그라운드 VLM 인덱싱 |
+| `/documents` | GET | 내 직급 이하 문서 목록 + 처리 상태 |
+| `/documents/{id}` | GET/DELETE | 상세 / 삭제(업로더·관리자) |
+| `/chat` | POST | 에이전트 질의 → 답변 + 출처 + thread_id (멀티턴) |
+| `/admin/users` | GET/PATCH | 직원 목록 / 직급·권한 변경 (관리자) |
+| `/health` | GET | 상태 점검 |
+
+## 데모 시나리오 (RBAC 증명)
+
+1. `ceo@corp.com` 가입(→자동 임원·관리자), `staff@corp.com` 가입(→사원)
+2. 임원 계정으로 `구조조정계획.pdf`를 `min_rank_level=6`으로 업로드
+3. 동일 질문 *"구조조정 계획이 뭐야?"*
+   - **임원**: 문서 근거 + `[구조조정계획.pdf p.2]` 인용 답변
+   - **사원**: 검색 자체에서 제외 → *"권한 범위 내 문서에서 확인할 수 없습니다"*
+4. 관리자가 사원을 임원으로 승급 → 같은 질문에 즉시 답변 가능 (재인덱싱 불필요 — 필터는 쿼리 시점 평가)
+
+## 프로젝트 구조
+
+```
+app/
+├── main.py            # FastAPI 엔트리포인트
+├── config.py          # 설정 + 직급 체계 정의
+├── models.py          # SQLModel 테이블 + API 스키마
+├── auth/              # JWT, bcrypt, 현재유저/관리자 의존성
+├── api/               # documents / chat / admin / health
+├── ingestion/         # converter → vlm_parser → chunker → indexer (백그라운드 파이프라인)
+├── rag/               # 직급 필터 강제 retriever
+└── agent/             # LangGraph StateGraph (state / prompts / graph)
+```
+
+## 향후 계획
+
+- 하이브리드 검색 (BM25 + 형태소 분석, RRF 결합)
+- `/chat` SSE 토큰 스트리밍
+- RAGAS 기반 RAG 품질 평가 리포트
+- 부서(팀) 권한 축 추가 — 직급 × 부서 매트릭스 권한
+- pgvector 전환 (운영 규모 대응)
