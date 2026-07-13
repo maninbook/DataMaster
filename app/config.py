@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     openai_api_key: str = ""
-    # gpt-4o-mini: 4o-mini 대비 소형 글자 OCR 정확도↑, 이미지 입력 토큰 ~1/10 (벤치마크: docs/PLANNING.md)
+    # 실제 사용 모델은 .env(OPENAI_VLM_MODEL 등)로 지정. 실측 벤치마크상 gpt-4.1-mini가
+    # 소형 글자 OCR 정확도·이미지 토큰 비용(~1/10) 모두 우위 → .env.example 기본값은 gpt-4.1-mini
     openai_vlm_model: str = "gpt-4o-mini"
     openai_agent_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
