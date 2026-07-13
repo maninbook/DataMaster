@@ -16,8 +16,6 @@ from app.config import get_settings
 OFFICE_EXTENSIONS = {".pptx", ".ppt", ".docx", ".doc", ".xlsx", ".xls"}
 SUPPORTED_EXTENSIONS = OFFICE_EXTENSIONS | {".pdf"}
 
-RENDER_ZOOM = 2.0  # 72dpi * 2 = 144dpi
-
 
 class ConversionError(Exception):
     pass
@@ -62,14 +60,14 @@ def document_to_page_images(source: Path) -> list[str]:
 
     pdf_path = source if ext == ".pdf" else _office_to_pdf(source)
 
-    max_pages = get_settings().max_pages
+    settings = get_settings()
     images: list[str] = []
     with fitz.open(pdf_path) as doc:
-        if doc.page_count > max_pages:
+        if doc.page_count > settings.max_pages:
             raise ConversionError(
-                f"페이지 수 초과: {doc.page_count}p > 최대 {max_pages}p (MAX_PAGES 환경변수로 조정 가능)"
+                f"페이지 수 초과: {doc.page_count}p > 최대 {settings.max_pages}p (MAX_PAGES 환경변수로 조정 가능)"
             )
-        matrix = fitz.Matrix(RENDER_ZOOM, RENDER_ZOOM)
+        matrix = fitz.Matrix(settings.render_zoom, settings.render_zoom)
         for page in doc:
             pix = page.get_pixmap(matrix=matrix)
             images.append(base64.b64encode(pix.tobytes("png")).decode())

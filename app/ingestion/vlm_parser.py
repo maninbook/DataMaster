@@ -21,6 +21,24 @@ def _vlm() -> ChatOpenAI:
     return ChatOpenAI(model=settings.openai_vlm_model, api_key=settings.openai_api_key, max_tokens=4096)
 
 
+import re
+
+_FENCE_LINE = re.compile(r"^```[a-zA-Z]*\s*$", re.MULTILINE)
+
+
+def _strip_code_fence(text: str) -> str:
+    """모델이 지시를 어기고 넣는 ``` 코드펜스를 제거한다.
+    (업무 문서 파싱 결과에 정당한 코드펜스가 존재할 일은 없다고 가정)"""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        first_newline = stripped.find("\n")
+        if first_newline != -1:
+            stripped = stripped[first_newline + 1 :]
+    stripped = _FENCE_LINE.sub("", stripped)  # 단독 펜스 라인
+    stripped = stripped.replace("```", "")     # 문장 중간 잔여 펜스
+    return stripped.strip()
+
+
 def parse_page_image(image_b64: str) -> str:
     """단일 페이지 이미지(base64 PNG)를 마크다운으로 파싱."""
     message = HumanMessage(
@@ -30,4 +48,5 @@ def parse_page_image(image_b64: str) -> str:
         ]
     )
     response = _vlm().invoke([message])
-    return response.content if isinstance(response.content, str) else str(response.content)
+    text = response.content if isinstance(response.content, str) else str(response.content)
+    return _strip_code_fence(text)
