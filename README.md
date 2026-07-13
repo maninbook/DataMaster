@@ -9,6 +9,24 @@ LangGraph 에이전트가 **직원의 직급(사원→임원)에 따라 열람 �
 
 ---
 
+## 데모
+
+**같은 질문, 다른 직급 — 권한 밖 문서는 검색 자체가 차단됩니다.**
+
+| 임원 계정 | 사원 계정 (동일 질문) |
+|---|---|
+| ![임원: 출처 인용 답변](docs/screenshots/chat_executive.png) | ![사원: 접근 차단](docs/screenshots/chat_staff_blocked.png) |
+
+**지식 그래프 뷰** — 문서에서 추출된 엔티티·관계를 인터랙티브로 탐색 (노드 클릭 = 중심 이동):
+
+![지식 그래프 시각화](docs/screenshots/graph_view.png)
+
+**문서 관리** — 업로드 → VLM 파싱 → 임베딩 → 그래프 추출, 단계별 진행률 표시:
+
+![문서 관리](docs/screenshots/documents.png)
+
+---
+
 ## 핵심 설계 포인트
 
 ### 1. 권한 필터는 프롬프트가 아니라 Retrieval 레벨에서 강제

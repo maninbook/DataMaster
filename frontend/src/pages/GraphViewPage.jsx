@@ -42,18 +42,28 @@ export default function GraphViewPage() {
     return () => observer.disconnect();
   }, []);
 
+  const didFit = useRef(false);
+
   const load = useCallback(async (q = "") => {
     setBusy(true);
     setError("");
     try {
       const network = await api.graphNetwork(q);
+      didFit.current = false;
       setData(network);
       setFocus(q);
-      setTimeout(() => graphRef.current?.zoomToFit(600, 60), 700);
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  }, []);
+
+  // force 레이아웃이 안정화되면 화면에 맞춰 줌 (데이터 로드당 1회)
+  const onEngineStop = useCallback(() => {
+    if (!didFit.current) {
+      didFit.current = true;
+      graphRef.current?.zoomToFit(600, 50);
     }
   }, []);
 
@@ -173,6 +183,7 @@ export default function GraphViewPage() {
             linkDirectionalArrowRelPos={1}
             onNodeClick={onNodeClick}
             cooldownTicks={120}
+            onEngineStop={onEngineStop}
             backgroundColor="#fbfbf9"
           />
         )}
