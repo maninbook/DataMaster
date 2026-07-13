@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     chunk_overlap: int = 150
     max_query_rewrites: int = 2
 
+    # 인덱싱 파라미터
+    max_pages: int = 100  # 문서당 최대 페이지 수 (VLM 파싱 비용 가드)
+
     @property
     def upload_dir(self) -> Path:
         return self.data_dir / "uploads"
