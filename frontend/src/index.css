@@ -200,3 +200,14 @@ h1 { font-size: 22px; letter-spacing: -0.02em; }
   border-radius: 6px; padding: 3px 9px;
 }
 .graph-empty { text-align: center; margin-top: 8vh; line-height: 1.8; }
+
+/* ---------- 그래프 시각화 ---------- */
+.graphview-page { display: flex; flex-direction: column; height: calc(100vh - 68px); }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.graph-canvas {
+  flex: 1; min-height: 420px; background: #fbfbf9;
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+}
+.graph-canvas .graph-empty { padding-top: 10vh; }

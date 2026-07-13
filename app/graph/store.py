@@ -109,6 +109,64 @@ def search_graph(query: str, user_rank_level: int, limit: int = 20) -> list[Grap
         return []
 
 
+def network_graph(user_rank_level: int, q: str = "", limit: int = 200) -> dict:
+    """시각화용 노드·엣지 집합.
+    q가 있으면 해당 엔티티(fulltext 상위)로부터 2-hop 이웃, 없으면 전체 상위 관계."""
+    driver = get_driver()
+    if driver is None:
+        return {"nodes": [], "links": []}
+    try:
+        with driver.session() as session:
+            if q.strip():
+                result = session.run(
+                    """
+                    CALL db.index.fulltext.queryNodes('entity_fulltext', $q) YIELD node, score
+                    WITH node ORDER BY score DESC LIMIT 3
+                    MATCH path = (node)-[:RELATES*1..2]-(:Entity)
+                    WITH relationships(path) AS rels
+                    UNWIND rels AS r
+                    WITH DISTINCT r WHERE r.min_rank_level <= $rank
+                    WITH r, startNode(r) AS s, endNode(r) AS t
+                    RETURN s.name AS source, s.type AS source_type,
+                           t.name AS target, t.type AS target_type,
+                           r.type AS relation, r.filename AS filename, r.page AS page
+                    LIMIT $limit
+                    """,
+                    q=_fulltext_query(q), rank=user_rank_level, limit=limit,
+                )
+            else:
+                result = session.run(
+                    """
+                    MATCH (s:Entity)-[r:RELATES]->(t:Entity)
+                    WHERE r.min_rank_level <= $rank
+                    RETURN s.name AS source, s.type AS source_type,
+                           t.name AS target, t.type AS target_type,
+                           r.type AS relation, r.filename AS filename, r.page AS page
+                    LIMIT $limit
+                    """,
+                    rank=user_rank_level, limit=limit,
+                )
+            nodes: dict[str, dict] = {}
+            links = []
+            for rec in result:
+                for name, etype in ((rec["source"], rec["source_type"]), (rec["target"], rec["target_type"])):
+                    node = nodes.setdefault(name, {"id": name, "type": etype or "기타", "degree": 0})
+                    node["degree"] += 1
+                links.append(
+                    {
+                        "source": rec["source"],
+                        "target": rec["target"],
+                        "relation": rec["relation"],
+                        "filename": rec["filename"] or "",
+                        "page": int(rec["page"] or 0),
+                    }
+                )
+            return {"nodes": list(nodes.values()), "links": links}
+    except Exception as exc:
+        logger.warning("network graph failed: %s", exc)
+        return {"nodes": [], "links": []}
+
+
 def graph_stats(user_rank_level: int) -> dict:
     driver = get_driver()
     if driver is None:

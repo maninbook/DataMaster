@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.auth.deps import CurrentUser
-from app.graph.store import GraphFact, graph_stats, search_graph
+from app.graph.store import GraphFact, graph_stats, network_graph, search_graph
 
 router = APIRouter(prefix="/graph", tags=["graph"])
 
@@ -29,3 +29,9 @@ def stats(user: CurrentUser):
 def search(q: str, user: CurrentUser):
     facts = search_graph(q, user_rank_level=user.rank_level, limit=30)
     return [GraphFactOut.from_fact(f) for f in facts]
+
+
+@router.get("/network")
+def network(user: CurrentUser, q: str = "", limit: int = 200):
+    """시각화용 노드·엣지 데이터 (직급 필터 적용)."""
+    return network_graph(user_rank_level=user.rank_level, q=q, limit=min(limit, 500))

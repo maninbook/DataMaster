@@ -58,6 +58,7 @@ export const api = {
 
   graphStats: () => request("/graph/stats"),
   graphSearch: (q) => request(`/graph/search?q=${encodeURIComponent(q)}`),
+  graphNetwork: (q = "") => request(`/graph/network?q=${encodeURIComponent(q)}`),
 
   listUsers: () => request("/admin/users"),
   updateUser: (id, rankLevel, isAdmin) =>

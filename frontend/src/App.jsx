@@ -4,6 +4,7 @@ import AuthPage from "./pages/AuthPage.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
 import DocumentsPage from "./pages/DocumentsPage.jsx";
 import GraphPage from "./pages/GraphPage.jsx";
+import GraphViewPage from "./pages/GraphViewPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import { RankBadge } from "./components.jsx";
 
@@ -11,6 +12,7 @@ const TABS = [
   { key: "chat", label: "💬 질의응답" },
   { key: "docs", label: "📁 문서 관리" },
   { key: "graph", label: "🕸 지식 그래프" },
+  { key: "graphview", label: "🌐 그래프 뷰" },
   { key: "admin", label: "👥 직원 관리", adminOnly: true },
 ];
 
@@ -77,6 +79,7 @@ export default function App() {
         {tab === "chat" && <ChatPage user={user} ranks={ranks} />}
         {tab === "docs" && <DocumentsPage user={user} ranks={ranks} />}
         {tab === "graph" && <GraphPage user={user} />}
+        {tab === "graphview" && <GraphViewPage />}
         {tab === "admin" && user.is_admin && <AdminPage user={user} ranks={ranks} />}
       </main>
     </div>
