@@ -5,7 +5,7 @@
 PPT·DOC·XLS·PDF를 업로드하면 VLM(Vision LLM)이 표·차트까지 파싱해 지식베이스를 구축하고,
 LangGraph 에이전트가 **직원의 직급(사원→임원)에 따라 열람 가능한 문서만** 검색해 출처와 함께 답변합니다.
 
-> Python · LangChain · LangGraph · FastAPI · OpenAI API · ChromaDB · Docker
+> Python · LangChain · LangGraph · FastAPI · OpenAI API · ChromaDB · **React(Vite)** · Docker
 
 ---
 
@@ -63,25 +63,31 @@ router ─┬─ direct ──────────────────�
 
 ## 실행 방법
 
-### 로컬 (Python 3.12+)
+### Docker (권장 — 프론트+백엔드 전체 스택)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
 cp .env.example .env   # OPENAI_API_KEY, JWT_SECRET 입력
-uvicorn app.main:app --reload
+docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-→ http://localhost:8000/docs (Swagger UI에서 전체 시연 가능)
+| 주소 | 내용 |
+|---|---|
+| http://localhost:3000 | **React 웹 앱** (로그인/채팅/문서/직원관리) |
+| http://localhost:8000/docs | Swagger UI (API 직접 호출) |
 
-오피스 문서(PPT/DOC/XLS) 파싱에는 LibreOffice가 필요합니다 (`brew install --cask libreoffice`).
-PDF는 추가 설치 없이 동작합니다.
+- `web` 컨테이너: React 빌드를 nginx로 서빙하며 `/api/*`를 백엔드로 프록시 (동일 오리진 → CORS 불필요)
+- `api` 컨테이너: FastAPI + LibreOffice 포함 (오피스 문서 파싱까지 컨테이너만으로 동작)
 
-### Docker
+### 로컬 개발
 
 ```bash
-cp .env.example .env   # 값 입력
-docker compose -f deploy/docker-compose.yml up --build
+# 백엔드
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload           # :8000
+
+# 프론트엔드 (별도 터미널)
+cd frontend && npm install && npm run dev   # :5173 (→ /api를 :8000으로 프록시)
 ```
 
 ### 테스트
@@ -118,8 +124,8 @@ pytest
 ## 프로젝트 구조
 
 ```
-app/
-├── main.py            # FastAPI 엔트리포인트
+app/                   # FastAPI 백엔드
+├── main.py            # 엔트리포인트
 ├── config.py          # 설정 + 직급 체계 정의
 ├── models.py          # SQLModel 테이블 + API 스키마
 ├── auth/              # JWT, bcrypt, 현재유저/관리자 의존성
@@ -127,6 +133,10 @@ app/
 ├── ingestion/         # converter → vlm_parser → chunker → indexer (백그라운드 파이프라인)
 ├── rag/               # 직급 필터 강제 retriever
 └── agent/             # LangGraph StateGraph (state / prompts / graph)
+frontend/              # React(Vite) 프론트엔드
+├── src/pages/         # AuthPage / ChatPage / DocumentsPage / AdminPage
+├── src/api.js         # JWT fetch 래퍼
+└── nginx.conf         # 정적 서빙 + /api 프록시
 ```
 
 ## 향후 계획

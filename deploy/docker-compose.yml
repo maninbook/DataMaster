@@ -4,13 +4,23 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
     ports:
-      - "8000:8000"
+      - "8000:8000"   # Swagger 직접 접근용 (선택)
     env_file:
       - ../.env
     environment:
       - DATA_DIR=/srv/data
     volumes:
       - datamaster-data:/srv/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
     restart: unless-stopped
 
 volumes:
