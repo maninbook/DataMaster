@@ -106,8 +106,10 @@ pytest
 
 ## 데모 시나리오 (RBAC 증명)
 
+> 데모용 기밀문서 샘플: [`samples/restructuring_plan_exec_only.pdf`](samples/restructuring_plan_exec_only.pdf) (구조조정 계획 — 표 포함 1페이지)
+
 1. `ceo@corp.com` 가입(→자동 임원·관리자), `staff@corp.com` 가입(→사원)
-2. 임원 계정으로 `구조조정계획.pdf`를 `min_rank_level=6`으로 업로드
+2. 임원 계정으로 샘플 PDF를 `min_rank_level=6`으로 업로드
 3. 동일 질문 *"구조조정 계획이 뭐야?"*
    - **임원**: 문서 근거 + `[구조조정계획.pdf p.2]` 인용 답변
    - **사원**: 검색 자체에서 제외 → *"권한 범위 내 문서에서 확인할 수 없습니다"*
