@@ -171,10 +171,3 @@ frontend/              # React(Vite) 프론트엔드
 └── nginx.conf         # 정적 서빙 + /api 프록시
 ```
 
-## 향후 계획
-
-- 하이브리드 검색 (BM25 + 형태소 분석, RRF 결합)
-- `/chat` SSE 토큰 스트리밍
-- RAGAS 기반 RAG 품질 평가 리포트
-- 부서(팀) 권한 축 추가 — 직급 × 부서 매트릭스 권한
-- pgvector 전환 (운영 규모 대응)
